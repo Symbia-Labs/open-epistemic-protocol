@@ -1,0 +1,54 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install pyyaml
+      - name: Validator compiles and imports
+        run: |
+          python -m compileall -q validator
+          python -c "from validator.validator import OEPValidator; OEPValidator().validate('x')"
+      - name: Test cases parse
+        run: |
+          python - <<'EOF'
+          import glob, yaml
+          for f in sorted(glob.glob("tests/*.yaml")):
+              doc = yaml.safe_load(open(f))
+              assert isinstance(doc.get("tests"), list) and doc["tests"], f"{f}: no tests"
+              for t in doc["tests"]:
+                  assert "input" in t, f"{f}: case without input"
+              print(f"{f}: {len(doc['tests'])} cases")
+          EOF
+      - name: Relative links resolve
+        run: |
+          python - <<'EOF'
+          import pathlib, re, sys
+          bad = []
+          for md in pathlib.Path(".").rglob("*.md"):
+              for target in re.findall(r"\]\(([^)\s]+)\)", md.read_text()):
+                  if re.match(r"[a-z]+:", target) or target.startswith("#"):
+                      continue
+                  path = target.split("#")[0]
+                  if path and not (md.parent / path).exists():
+                      bad.append(f"{md}: {target}")
+          print("\n".join(bad) or "all relative links resolve")
+          sys.exit(1 if bad else 0)
+          EOF
