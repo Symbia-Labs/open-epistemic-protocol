@@ -15,7 +15,7 @@ Each entry includes:
 ## RFC-0001 — Governance Model  
 **Status:** Accepted  
 Defines the governance structure, RFC lifecycle, versioning rules, and maintainer responsibilities.  
-[View RFC](./rfc-0001-governance.md)
+[View RFC](./rfc-001-governance.md)
 
 ---
 
